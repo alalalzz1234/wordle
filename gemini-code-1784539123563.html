@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>INTER-ACT : 2026 학생회캠프 워들</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon-blue: #00f3ff;
+    --neon-pink: #ff007f;
+    --bg-dark: #02010a;
+  }
+  
+  body { 
+    font-family: 'Noto Sans KR', sans-serif;
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    background: radial-gradient(circle at 50% 50%, #4a154b 0%, #120b29 50%, var(--bg-dark) 100%);
+    color: #ffffff; 
+    margin: 0; 
+    min-height: 100vh;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+
+  /* ==== 1. 인트로(조 선택) 화면 ==== */
+  #intro-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 100vh; padding: 20px; box-sizing: border-box; }
+  .camp-info { font-size: 14px; color: #a0aab5; letter-spacing: 2px; margin-bottom: 5px; text-align: center;}
+  .main-title { font-family: 'Orbitron', sans-serif; font-size: 4rem; font-weight: 900; margin: 0; letter-spacing: 12px; color: #ffffff; text-shadow: 0 0 10px rgba(255,255,255,0.5), 0 0 20px var(--neon-blue), 0 0 40px var(--neon-pink); text-align: center; }
+  .sub-title { font-size: 1.1rem; font-weight: 700; color: #ffffff; letter-spacing: 3px; margin-top: 10px; margin-bottom: 40px; text-shadow: 0 0 8px rgba(255,255,255,0.4); text-align: center; word-break: keep-all; }
+
+  .team-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; max-width: 800px; width: 100%; z-index: 10; }
+  .team-btn { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 15px 0; font-size: 1.2rem; font-weight: bold; cursor: pointer; transition: all 0.3s ease; text-align: center; backdrop-filter: blur(3px); }
+  .team-btn:hover { background: rgba(0, 243, 255, 0.15); border-color: var(--neon-blue); box-shadow: 0 0 15px rgba(0, 243, 255, 0.4); color: var(--neon-blue); transform: translateY(-2px); }
+
+  /* ==== 2. 입장 번호(패스코드) 화면 ==== */
+  #passcode-screen { display: none; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 100vh; padding: 20px; box-sizing: border-box; }
+  
+  .passcode-round { font-family: 'Orbitron', sans-serif; font-size: 1.2rem; color: #a0aab5; margin-bottom: 5px; letter-spacing: 3px; text-shadow: 0 0 5px rgba(160, 170, 181, 0.5); }
+  
+  .passcode-title { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; color: var(--neon-blue); margin-bottom: 10px; letter-spacing: 3px; text-shadow: 0 0 10px rgba(0, 243, 255, 0.5); text-align: center; }
+  .passcode-subtitle { font-size: 1rem; color: #a0aab5; margin-bottom: 40px; text-align: center; }
+  .passcode-display { display: flex; gap: 15px; margin-bottom: 40px; }
+  .passcode-dot { width: 20px; height: 20px; border: 2px solid #5a6b7c; border-radius: 50%; transition: all 0.3s ease; }
+  .passcode-dot.filled { background-color: var(--neon-blue); border-color: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue); }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+  .key-btn { width: 70px; height: 70px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; font-family: 'Orbitron', sans-serif; cursor: pointer; transition: all 0.2s ease; backdrop-filter: blur(5px); }
+  .key-btn:active { background: rgba(0, 243, 255, 0.3); }
+  .key-btn.action-btn { font-size: 1rem; font-weight: bold; font-family: 'Noto Sans KR', sans-serif; }
+
+  /* ==== 3. 게임 화면 ==== */
+  #game-screen { display: none; flex-direction: column; align-items: center; width: 100%; padding: 30px 10px; box-sizing: border-box; }
+  .hud-header { display: flex; justify-content: space-between; width: 100%; max-width: 600px; border-top: 1px solid rgba(255, 255, 255, 0.3); border-bottom: 1px solid rgba(255, 255, 255, 0.3); padding: 10px 0; margin-bottom: 25px; font-family: 'Orbitron', sans-serif; font-size: 0.85rem; color: #a0aab5; letter-spacing: 2px; }
+  .hud-header span { text-shadow: 0 0 5px rgba(255, 255, 255, 0.3); }
+  .hud-highlight { color: var(--neon-blue); font-weight: bold; }
+
+  .hud-frame { position: relative; padding: 20px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(5px); margin-bottom: 20px; width: 100%; max-width: 500px; box-sizing: border-box; }
+  .hud-frame::before, .hud-frame::after, .hud-frame .corner-bottom::before, .hud-frame .corner-bottom::after { content: ''; position: absolute; width: 15px; height: 15px; border-color: var(--neon-blue); border-style: solid; }
+  .hud-frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .hud-frame::after { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .hud-frame .corner-bottom::before { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .hud-frame .corner-bottom::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  #round-info { font-size: 18px; color: #a0aab5; margin-bottom: 5px; font-weight: 700; letter-spacing: 1px; text-align: center; }
+  #timer { font-family: 'Orbitron', sans-serif; font-size: 2.2rem; color: #ff4757; text-shadow: 0 0 15px rgba(255, 71, 87, 0.6); margin-bottom: 20px; letter-spacing: 3px; text-align: center; }
+  
+  #board { display: grid; grid-gap: 8px; justify-content: center; perspective: 1000px; }
+  .row { display: flex; gap: 6px; justify-content: center; }
+  .tile { width: 55px; height: 55px; background: rgba(255, 255, 255, 0.05); border: 2px solid #2a3b4c; border-radius: 6px; display: flex; justify-content: center; align-items: center; font-size: 26px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.3); transform-style: preserve-3d; }
+  
+  @keyframes softPop {
+    0% { transform: scale(0.9); }
+    50% { transform: scale(1.05); border-color: var(--neon-blue); box-shadow: 0 0 10px rgba(0, 243, 255, 0.4); }
+    100% { transform: scale(1); }
+  }
+  .pop { animation: softPop 0.2s ease-out forwards; }
+
+  @keyframes smoothFlip {
+    0% { transform: rotateX(0deg); }
+    50% { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
+  }
+  .reveal { animation: smoothFlip 0.5s ease-in-out forwards; }
+
+  .correct { background-color: rgba(46, 204, 113, 0.2); border-color: #2ecc71; color: #2ecc71; }
+  .present { background-color: rgba(241, 196, 15, 0.2); border-color: #f1c40f; color: #f1c40f; }
+  .absent { background-color: rgba(0, 0, 0, 0.6); border-color: #111820; color: #4a5568; }
+  
+  #message { height: 24px; font-weight: bold; margin-bottom: 10px; font-size: 16px; text-shadow: 0 0 8px currentColor; text-align: center; }
+
+  /* ==== 4. 가상 키보드 UI ==== */
+  #virtual-keyboard { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 500px; margin-top: 15px; margin-bottom: 20px; }
+  .kb-row { display: flex; justify-content: center; gap: 6px; }
+  .kb-key { flex: 1; max-width: 45px; height: 50px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; font-weight: bold; cursor: pointer; transition: all 0.2s ease; backdrop-filter: blur(5px); user-select: none; }
+  .kb-key:active { background: rgba(0, 243, 255, 0.3); transform: scale(0.95); }
+  .kb-action { font-size: 1.2rem; max-width: 55px; }
+  .kb-enter { flex: 1; max-width: 100%; height: 50px; font-size: 1rem; color: #a0aab5; background: rgba(255, 255, 255, 0.03); letter-spacing: 1px; }
+
+  #results-container { width: 100%; display: flex; flex-direction: column; gap: 15px; margin-top: 10px; }
+  .result-card { background: rgba(255, 255, 255, 0.05); border: 1px solid; border-radius: 8px; padding: 20px; text-align: center; }
+  .final-team-header { font-family: 'Orbitron', sans-serif; font-size: 1.3rem; color: var(--neon-blue); margin-bottom: 20px; text-align: center; text-shadow: 0 0 10px var(--neon-blue); }
+  /* 게임 방법 버튼 */
+ #help-btn {
+  position: absolute; top: 20px; right: 20px;
+  background: rgba(255,255,255,0.1); border: 1px solid var(--neon-blue);
+  color: var(--neon-blue); padding: 8px 15px; border-radius: 20px;
+  cursor: pointer; font-family: 'Orbitron'; font-size: 0.8rem;
+}
+
+/* 팝업창 오버레이 */
+ #help-modal {
+  display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.8); z-index: 100; justify-content: center; align-items: center;
+}
+.modal-content {
+  background: #ffffff; color: #333; padding: 25px; border-radius: 15px;
+  width: 90%; max-width: 350px; text-align: center;
+}
+.help-tile-row { display: flex; justify-content: center; gap: 5px; margin: 20px 0; }
+.help-tile { width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; font-weight: bold; border-radius: 8px; }
+.confirm-btn { background: #eee; border: none; padding: 10px 50px; border-radius: 20px; cursor: pointer; margin-top: 20px; }
+
+  /* ==== 모바일 최적화 (반응형) ==== */
+  @media (max-width: 600px) {
+    .team-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .main-title { font-size: 2.8rem; letter-spacing: 6px; }
+    .team-btn { font-size: 1rem; padding: 10px 0; }
+    .hud-header { flex-direction: column; align-items: center; gap: 8px; font-size: 0.8rem; }
+    .tile { width: 42px; height: 42px; font-size: 20px; }
+    .row { gap: 4px; }
+    #board { grid-gap: 6px; }
+    .key-btn { width: 60px; height: 60px; font-size: 1.2rem; }
+    
+    .kb-key { max-width: 35px; height: 45px; font-size: 1.1rem; }
+    .kb-action { max-width: 45px; }
+    .kb-enter { height: 45px; font-size: 0.9rem; }
+  }
+  
+  @media (max-width: 400px) { 
+    .team-grid { grid-template-columns: repeat(3, 1fr); } 
+    .main-title { font-size: 2.3rem; letter-spacing: 4px; }
+    .tile { width: 36px; height: 36px; font-size: 16px; }
+    .keypad { gap: 10px; }
+    .key-btn { width: 55px; height: 55px; }
+    
+    .kb-key { max-width: 30px; height: 40px; font-size: 1rem; }
+    .kb-row { gap: 4px; }
+    .kb-enter { height: 40px; font-size: 0.8rem; }
+  
+
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. 초기 조 선택 화면 -->
+<div id="intro-screen">
+  <div class="camp-info">2026 한국외국어대학교 학생회캠프</div>
+  <h1 class="main-title">INTER-ACT</h1>
+  <div class="sub-title">서로의 경험이 만나, 새로운 움직임이 되다</div>
+  <div class="team-grid" id="team-grid"></div>
+</div>
+
+<!-- 2. 입장 번호 입력 화면 -->
+<div id="passcode-screen">
+  <div class="passcode-round" id="passcode-round-text">ROUND 1</div>
+  <div class="passcode-title">ACCESS REQUIRED</div>
+  <div class="passcode-subtitle" id="passcode-msg">입장 번호를 입력해주세요</div>
+  <div class="passcode-display">
+    <div class="passcode-dot" id="dot-1"></div>
+    <div class="passcode-dot" id="dot-2"></div>
+    <div class="passcode-dot" id="dot-3"></div>
+    <div class="passcode-dot" id="dot-4"></div>
+  </div>
+  <div class="keypad">
+    <div class="key-btn" onclick="pressKey('1')">1</div>
+    <div class="key-btn" onclick="pressKey('2')">2</div>
+    <div class="key-btn" onclick="pressKey('3')">3</div>
+    <div class="key-btn" onclick="pressKey('4')">4</div>
+    <div class="key-btn" onclick="pressKey('5')">5</div>
+    <div class="key-btn" onclick="pressKey('6')">6</div>
+    <div class="key-btn" onclick="pressKey('7')">7</div>
+    <div class="key-btn" onclick="pressKey('8')">8</div>
+    <div class="key-btn" onclick="pressKey('9')">9</div>
+    <div class="key-btn action-btn" onclick="pressKey('clear')" style="color:#ff4757;">CLR</div>
+    <div class="key-btn" onclick="pressKey('0')">0</div>
+    <div class="key-btn action-btn" onclick="pressKey('del')">DEL</div>
+  </div>
+</div>
+
+<!-- 3. 게임 메인 화면 -->
+<div id="game-screen">
+  <div class="hud-header">
+    <span>PLANET: <span class="hud-highlight">CHEONGSHIM</span></span>
+    <span>DATE: 26/08/2026</span>
+    <span id="display-team" class="hud-highlight">TEAM: -</span>
+  </div>
+
+  <div class="hud-frame">
+    <div class="corner-bottom"></div>
+    <div id="round-info"></div>
+    <div id="timer">08:00</div>
+    <div id="message"></div>
+    <div id="board"></div>
+    <div id="results-container"></div>
+  </div>
+
+  <div id="virtual-keyboard">
+    <div class="kb-row">
+      <div class="kb-key" onclick="pressGameKey('ㅂ')">ㅂ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅈ')">ㅈ</div>
+      <div class="kb-key" onclick="pressGameKey('ㄷ')">ㄷ</div>
+      <div class="kb-key" onclick="pressGameKey('ㄱ')">ㄱ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅅ')">ㅅ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅛ')">ㅛ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅕ')">ㅕ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅑ')">ㅑ</div>
+      <div class="kb-key kb-action" onclick="pressGameKey('BACK')">←</div>
+    </div>
+    <div class="kb-row">
+      <div class="kb-key" onclick="pressGameKey('ㅁ')">ㅁ</div>
+      <div class="kb-key" onclick="pressGameKey('ㄴ')">ㄴ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅇ')">ㅇ</div>
+      <div class="kb-key" onclick="pressGameKey('ㄹ')">ㄹ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅎ')">ㅎ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅗ')">ㅗ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅓ')">ㅓ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅏ')">ㅏ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅣ')">ㅣ</div>
+    </div>
+    <div class="kb-row">
+      <div class="kb-key" onclick="pressGameKey('ㅋ')">ㅋ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅌ')">ㅌ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅊ')">ㅊ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅍ')">ㅍ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅠ')">ㅠ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅜ')">ㅜ</div>
+      <div class="kb-key" onclick="pressGameKey('ㅡ')">ㅡ</div>
+    </div>
+    <div class="kb-row">
+      <div id="enter-btn" class="kb-key kb-enter" onclick="pressGameKey('ENTER')">글자를 입력하세요</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let selectedTeam = "";
+
+  window.onload = () => {
+    const grid = document.getElementById('team-grid');
+    for(let i=1; i<=20; i++) {
+      let btn = document.createElement('div');
+      btn.className = 'team-btn';
+      btn.textContent = `${i}조`;
+      btn.onclick = () => startGame(i);
+      grid.appendChild(btn);
+    }
+  };
+
+  function startGame(teamNumber) {
+    selectedTeam = teamNumber;
+    document.getElementById('intro-screen').style.display = 'none';
+    document.getElementById('display-team').textContent = `TEAM: ${teamNumber}조`;
+    showPasscodeScreen();
+  }
+
+  // ==== 패스코드 로직 ====
+  const TARGET_PASSCODE = "1234";
+  let currentPasscode = "";
+  
+  function showPasscodeScreen() {
+    document.getElementById('game-screen').style.display = 'none';
+    document.getElementById('passcode-screen').style.display = 'flex';
+    document.getElementById('passcode-round-text').textContent = `ROUND ${currentRound + 1}`;
+    document.getElementById('passcode-msg').textContent = "입장 번호를 입력해주세요";
+    document.getElementById('passcode-msg').style.color = "#a0aab5";
+    clearPasscode();
+  }
+
+  function pressKey(key) {
+    if (key === 'clear') { clearPasscode(); } 
+    else if (key === 'del') { currentPasscode = currentPasscode.slice(0, -1); updatePasscodeUI(); } 
+    else {
+      if (currentPasscode.length < 4) {
+        currentPasscode += key;
+        updatePasscodeUI();
+        if (currentPasscode.length === 4) setTimeout(verifyPasscode, 200);
+      }
+    }
+  }
+
+  function updatePasscodeUI() {
+    for (let i = 1; i <= 4; i++) {
+      let dot = document.getElementById(`dot-${i}`);
+      if (i <= currentPasscode.length) dot.classList.add('filled');
+      else dot.classList.remove('filled');
+    }
+  }
+
+  function clearPasscode() {
+    currentPasscode = "";
+    updatePasscodeUI();
+  }
+
+  function verifyPasscode() {
+    let msgEl = document.getElementById('passcode-msg');
+    if (currentPasscode === TARGET_PASSCODE) {
+      msgEl.textContent = "접근 허가됨";
+      msgEl.style.color = "#2ecc71";
+      setTimeout(() => {
+        document.getElementById('passcode-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'flex';
+        initRound(); 
+      }, 800);
+    } else {
+      msgEl.textContent = "번호가 일치하지 않습니다";
+      msgEl.style.color = "#ff4757";
+      setTimeout(clearPasscode, 500);
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (document.getElementById('passcode-screen').style.display === 'flex') {
+      if (e.key >= '0' && e.key <= '9') pressKey(e.key);
+      if (e.key === 'Backspace') pressKey('del');
+    }
+  });
+
+
+  // ==== 워들 게임 로직 ====
+  const targetWords = ["우산", "국수", "회의"]; 
+  let currentRound = 0;
+  const maxRounds = targetWords.length;
+  const maxAttempts = 6;
+  
+  let targetJamo = [];
+  let attempts = 0;
+  let gameOver = false;
+  let roundStats = [];
+  let currentGuessJamo = [];
+
+  const ROUND_TIME = 8 * 60; 
+  let timeRemaining = ROUND_TIME;
+  let timerInterval = null;
+
+  const board = document.getElementById("board");
+  const messageEl = document.getElementById("message");
+  const roundInfoEl = document.getElementById("round-info");
+  const timerEl = document.getElementById("timer");
+  const resultsContainer = document.getElementById("results-container");
+
+  const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  const JUNG = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+  const JONG = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+
+  const JUNG_SPLIT = { "ㅏ":["ㅏ"], "ㅐ":["ㅏ","ㅣ"], "ㅑ":["ㅑ"], "ㅒ":["ㅑ","ㅣ"], "ㅓ":["ㅓ"], "ㅔ":["ㅓ","ㅣ"], "ㅕ":["ㅕ"], "ㅖ":["ㅕ","ㅣ"], "ㅗ":["ㅗ"], "ㅘ":["ㅗ","ㅏ"], "ㅙ":["ㅗ","ㅏ","ㅣ"], "ㅚ":["ㅗ","ㅣ"], "ㅛ":["ㅛ"], "ㅜ":["ㅜ"], "ㅝ":["ㅜ","ㅓ"], "ㅞ":["ㅜ","ㅓ","ㅣ"], "ㅟ":["ㅜ","ㅣ"], "ㅠ":["ㅠ"], "ㅡ":["ㅡ"], "ㅢ":["ㅡ","ㅣ"], "ㅣ":["ㅣ"] };
+  const JONG_SPLIT = { "ㄳ":["ㄱ","ㅅ"], "ㄵ":["ㄴ","ㅈ"], "ㄶ":["ㄴ","ㅎ"], "ㄺ":["ㄹ","ㄱ"], "ㄻ":["ㄹ","ㅁ"], "ㄼ":["ㄹ","ㅂ"], "ㄽ":["ㄹ","ㅅ"], "ㄾ":["ㄹ","ㅌ"], "ㄿ":["ㄹ","ㅍ"], "ㅀ":["ㄹ","ㅎ"], "ㅄ":["ㅂ","ㅅ"] };
+
+  function decompose(text) {
+    let result = [];
+    for(let i=0; i<text.length; i++) {
+      let code = text.charCodeAt(i);
+      if(code >= 0xAC00 && code <= 0xD7A3) {
+        let c = Math.floor((code - 0xAC00) / 588);
+        let j = Math.floor(((code - 0xAC00) % 588) / 28);
+        let jong = (code - 0xAC00) % 28;
+        result.push(CHO[c]);
+        result.push(...JUNG_SPLIT[JUNG[j]]);
+        if(jong > 0) {
+          let jongChar = JONG[jong];
+          if(JONG_SPLIT[jongChar]) result.push(...JONG_SPLIT[jongChar]);
+          else result.push(jongChar);
+        }
+      } else { result.push(text[i]); }
+    }
+    return result;
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    timeRemaining = ROUND_TIME;
+    updateTimerUI();
+    timerInterval = setInterval(() => {
+      timeRemaining--;
+      updateTimerUI();
+      if (timeRemaining <= 0) handleTimeOut();
+    }, 1000);
+  }
+
+  function updateTimerUI() {
+    let m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+    let s = (timeRemaining % 60).toString().padStart(2, '0');
+    timerEl.textContent = `${m}:${s}`;
+    if (timeRemaining <= 60) timerEl.style.textShadow = "0 0 20px rgba(255, 0, 0, 0.9)";
+    else timerEl.style.textShadow = "0 0 15px rgba(255, 71, 87, 0.6)";
+  }
+
+  function endRoundTransition() {
+    currentRound++;
+    if (currentRound >= maxRounds) { initRound(); } 
+    else { showPasscodeScreen(); }
+  }
+
+  function handleTimeOut() {
+    clearInterval(timerInterval);
+    gameOver = true;
+    roundStats.push({ round: currentRound + 1, word: targetWords[currentRound], attempts: attempts, time: ROUND_TIME, success: false });
+    showMessage(`시간 초과!`, "#ff4757", true);
+    setTimeout(() => { endRoundTransition(); }, 3500);
+  }
+
+  function initRound() {
+    if (currentRound >= maxRounds) {
+      clearInterval(timerInterval);
+      messageEl.style.color = "#00f3ff";
+      messageEl.style.fontSize = "18px";
+      messageEl.textContent = "MISSION COMPLETE: 교신 종료";
+      
+      document.getElementById('virtual-keyboard').style.display = "none";
+      timerEl.style.display = "none";
+      board.style.display = "none";
+      roundInfoEl.style.display = "none";
+
+      let statsHtml = `<div class="final-team-header">[ ${selectedTeam}조 교신 결과 보고서 ]</div>`;
+      roundStats.forEach(stat => {
+        let min = Math.floor(stat.time / 60);
+        let sec = stat.time % 60;
+        let timeStr = min > 0 ? `${min}분 ${sec}초` : `${sec}초`;
+        let attemptStr = stat.success ? `${stat.attempts} / 6 시도 성공` : "교신 실패";
+        let color = stat.success ? "#2ecc71" : "#ff4757";
+
+        statsHtml += `
+          <div class="result-card" style="border-color: ${color}; box-shadow: 0 4px 10px rgba(0,0,0,0.4);">
+            <div style="color: #00f3ff; font-weight: bold; font-family: 'Orbitron', sans-serif; margin-bottom: 8px; letter-spacing: 2px;">ROUND ${stat.round} : ${stat.word}</div>
+            <div style="color: #ffffff; font-size: 15px;">결과: <span style="color: ${color}; font-weight: bold;">${attemptStr}</span></div>
+            <div style="color: #a0aab5; font-size: 14px; margin-top: 5px;">소요 시간: ${timeStr}</div>
+          </div>
+        `;
+      });
+      resultsContainer.innerHTML = statsHtml;
+      return;
+    }
+
+    targetJamo = decompose(targetWords[currentRound]);
+    attempts = 0;
+    gameOver = false;
+    currentGuessJamo = [];
+    board.innerHTML = "";
+    
+    document.getElementById('virtual-keyboard').style.display = "flex";
+    document.getElementById('virtual-keyboard').style.pointerEvents = "auto";
+    
+    roundInfoEl.textContent = `ROUND ${currentRound + 1} / ${maxRounds}`;
+    messageEl.textContent = "";
+    
+    startTimer();
+
+    for (let i = 0; i < maxAttempts; i++) {
+      let row = document.createElement("div");
+      row.className = "row";
+      for (let j = 0; j < targetJamo.length; j++) {
+        let box = document.createElement("div");
+        box.className = "tile";
+        box.id = `box-${i}-${j}`;
+        row.appendChild(box);
+      }
+      board.appendChild(row);
+    }
+    updateBoardUI();
+  }
+
+  // ==== 가상 키보드 입력 처리 ====
+  function pressGameKey(key) {
+    if (gameOver) return;
+
+    if (key === 'BACK') {
+      currentGuessJamo.pop();
+    } else if (key === 'ENTER') {
+      if (currentGuessJamo.length !== targetJamo.length) {
+        showMessage(`입력 오류: 총 ${targetJamo.length}칸이어야 합니다.`, "#ff4757");
+        return;
+      }
+      submitVirtualGuess();
+      return;
+    } else {
+      if (currentGuessJamo.length < targetJamo.length) {
+        currentGuessJamo.push(key);
+      }
+    }
+    updateBoardUI();
+  }
+
+  function updateBoardUI() {
+    for (let i = 0; i < targetJamo.length; i++) {
+      let box = document.getElementById(`box-${attempts}-${i}`);
+      let oldVal = box.textContent;
+      let newVal = currentGuessJamo[i] || "";
+      
+      box.textContent = newVal;
+
+      if (newVal !== "" && oldVal === "") {
+        box.classList.remove("pop");
+        void box.offsetWidth; 
+        box.classList.add("pop");
+      }
+    }
+
+    let enterBtn = document.getElementById('enter-btn');
+    if (currentGuessJamo.length === targetJamo.length) {
+      enterBtn.textContent = "데이터 전송 (ENTER)";
+      enterBtn.style.color = "var(--neon-blue)";
+      enterBtn.style.borderColor = "var(--neon-blue)";
+      enterBtn.style.boxShadow = "0 0 10px rgba(0, 243, 255, 0.4)";
+    } else {
+      enterBtn.textContent = "글자를 입력하세요";
+      enterBtn.style.color = "#a0aab5";
+      enterBtn.style.borderColor = "rgba(255, 255, 255, 0.2)";
+      enterBtn.style.boxShadow = "none";
+    }
+  }
+
+  function showMessage(msg, color, persist = false) {
+    messageEl.textContent = msg;
+    messageEl.style.color = color;
+    if (!persist) setTimeout(() => { if (!gameOver) messageEl.textContent = ""; }, 2500);
+  }
+
+  // ==== 🌟 오답/정답 딜레이 분기 로직 ====
+  function submitVirtualGuess() {
+    let row = attempts;
+    let targetCopy = [...targetJamo];
+    let guessCopy = [...currentGuessJamo];
+    let results = Array(targetJamo.length).fill("absent");
+
+    for (let i = 0; i < guessCopy.length; i++) {
+      if (guessCopy[i] === targetCopy[i]) {
+        results[i] = "correct";
+        targetCopy[i] = null;
+        guessCopy[i] = null;
+      }
+    }
+    for (let i = 0; i < guessCopy.length; i++) {
+      if (guessCopy[i] && targetCopy.includes(guessCopy[i])) {
+        results[i] = "present";
+        targetCopy[targetCopy.indexOf(guessCopy[i])] = null;
+      }
+    }
+
+    let isWin = results.every(res => res === "correct");
+    
+    document.getElementById('virtual-keyboard').style.pointerEvents = "none";
+
+    // 💡 정답이면 200ms 간격으로 순차적(하나씩) 오픈, 오답이면 0ms 간격으로 즉시 모두 오픈
+    let delay = isWin ? 200 : 0;
+
+    for (let i = 0; i < guessCopy.length; i++) {
+      setTimeout(() => {
+        let box = document.getElementById(`box-${row}-${i}`);
+        box.classList.add("reveal"); 
+        
+        setTimeout(() => { 
+          box.classList.add(results[i]); 
+          if (results[i] === "correct") {
+            box.style.boxShadow = "0 0 20px rgba(46, 204, 113, 0.6)";
+          }
+        }, 250); 
+      }, i * delay); 
+    }
+
+    let animDuration = (guessCopy.length * delay) + 500;
+    
+    setTimeout(() => {
+      attempts++;
+      currentGuessJamo = [];
+      let timeTaken = ROUND_TIME - timeRemaining;
+
+      if (isWin) {
+        gameOver = true;
+        clearInterval(timerInterval);
+        
+        roundStats.push({ round: currentRound + 1, word: targetWords[currentRound], attempts: attempts, time: timeTaken, success: true });
+        let min = Math.floor(timeTaken / 60);
+        let sec = timeTaken % 60;
+        let timeString = min > 0 ? `${min}분 ${sec}초` : `${sec}초`;
+
+        showMessage(`접근 허가. (소요 시간: ${timeString})`, "#2ecc71", true);
+        setTimeout(() => { endRoundTransition(); }, 3500);
+
+      } else if (attempts >= maxAttempts) {
+        gameOver = true;
+        clearInterval(timerInterval);
+        
+        roundStats.push({ round: currentRound + 1, word: targetWords[currentRound], attempts: attempts, time: timeTaken, success: false });
+        showMessage(`교신 실패`, "#ff4757", true);
+        setTimeout(() => { endRoundTransition(); }, 3500);
+      } else {
+        document.getElementById('virtual-keyboard').style.pointerEvents = "auto";
+        updateBoardUI();
+      }
+    }, animDuration);
+  }
+
+</script>
+</body>
+</html>
